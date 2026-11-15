@@ -1,0 +1,108 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import { CheckCircle2, Pencil, Plus, Trash2, PackageOpen } from 'lucide-react';
+import { completeItem, deleteItem, fetchItems, updateItem } from '../../api/items';
+import { useMeta } from '../../api/meta';
+import { useAsync } from '../../lib/hooks';
+import { priceLabel } from '../../lib/format';
+import SmartImage from '../ui/SmartImage';
+import TypePill from '../ui/TypePill';
+import Button from '../ui/Button';
+import Modal from '../ui/Modal';
+import Field from '../ui/Field';
+import { EmptyState, ErrorState, Skeleton } from '../ui/States';
+
+function EditModal({ item, onClose, onSaved }) {
+  const meta = useMeta();
+  const [form, setForm] = useState({ title: item.title, description: item.description, condition: item.condition, price: item.price, wantInReturn: item.wantInReturn || '' });
+  const [saving, setSaving] = useState(false);
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  async function save(e) {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await updateItem(item._id, { ...form, price: Number(form.price) || 0 });
+      toast.success('Listing updated');
+      onSaved();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Modal open onClose={onClose} title="Edit listing">
+      <form onSubmit={save} className="space-y-4">
+        <Field label="Title" value={form.title} onChange={set('title')} maxLength={90} />
+        <Field label="Condition" as="select" value={form.condition} onChange={set('condition')}>
+          {(meta?.conditions || [form.condition]).map((c) => <option key={c}>{c}</option>)}
+        </Field>
+        {item.type === 'sell' && <Field label="Price (NPR)" type="number" min="1" value={form.price} onChange={set('price')} />}
+        {(item.type === 'swap' || item.type === 'repair') && <Field label={item.type === 'swap' ? 'Want in return' : 'What needs fixing?'} value={form.wantInReturn} onChange={set('wantInReturn')} maxLength={140} />}
+        <Field label="Description" as="textarea" value={form.description} onChange={set('description')} maxLength={2000} />
+        <Button type="submit" className="w-full" loading={saving}>Save changes</Button>
+      </form>
+    </Modal>
+  );
+}
+
+export default function MyListings({ userId }) {
+  const { data, loading, error, reload } = useAsync(() => fetchItems({ owner: userId, limit: 48 }).then(async (active) => {
+    const done = await fetchItems({ owner: userId, status: 'completed', limit: 48 });
+    return [...active.items, ...done.items];
+  }), [userId]);
+  const [editing, setEditing] = useState(null);
+  const [busyId, setBusyId] = useState('');
+
+  async function run(id, fn, success) {
+    setBusyId(id);
+    try {
+      await fn();
+      toast.success(success);
+      reload();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setBusyId('');
+    }
+  }
+
+  if (loading) return <div className="space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-24" />)}</div>;
+  if (error) return <ErrorState message={error.message} onRetry={reload} />;
+  if (!data.length) {
+    return <EmptyState icon={PackageOpen} title="No listings yet" message="Your old desk just found its next chapter — list your first item." action={<Button to="/sell" variant="accent"><Plus className="h-4 w-4" strokeWidth={1.5} /> List an item</Button>} />;
+  }
+
+  return (
+    <>
+      <ul className="space-y-3">
+        {data.map((item) => (
+          <li key={item._id} className="flex flex-col gap-4 rounded-card border border-line bg-surface p-3 shadow-soft sm:flex-row sm:items-center">
+            <Link to={`/items/${item._id}`} className="flex flex-1 items-center gap-4">
+              <SmartImage src={item.images?.[0]} alt={item.title} className="h-20 w-24 shrink-0 rounded-lg" />
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <TypePill type={item.type} />
+                  {item.status === 'completed' && <span className="rounded-full bg-ink/10 px-2 py-0.5 text-xs font-medium">Completed</span>}
+                </div>
+                <p className="mt-1.5 truncate font-semibold">{item.title}</p>
+                <p className="num text-sm text-ink-muted">{priceLabel(item)} · Score {item.circularityScore}</p>
+              </div>
+            </Link>
+            {item.status === 'active' && (
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" onClick={() => setEditing(item)}><Pencil className="h-4 w-4" strokeWidth={1.5} /> Edit</Button>
+                <Button size="sm" variant="primary" loading={busyId === item._id} onClick={() => run(item._id, () => completeItem(item._id), 'Marked as completed')}><CheckCircle2 className="h-4 w-4" strokeWidth={1.5} /> Complete</Button>
+                <Button size="sm" variant="ghost" aria-label={`Delete ${item.title}`} onClick={() => window.confirm(`Delete “${item.title}”?`) && run(item._id, () => deleteItem(item._id), 'Listing deleted')}><Trash2 className="h-4 w-4 text-error" strokeWidth={1.5} /></Button>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      {editing && <EditModal item={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload(); }} />}
+    </>
+  );
+}
