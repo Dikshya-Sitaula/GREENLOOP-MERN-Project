@@ -30,7 +30,10 @@ export async function list(req, res) {
 }
 
 export async function getOne(req, res) {
-  const item = await Item.findById(req.params.id).populate('owner', OWNER_FIELDS).lean();
+  // Seller email is only revealed to signed-in members.
+  const item = await Item.findById(req.params.id)
+    .populate('owner', req.user ? `${OWNER_FIELDS} email` : OWNER_FIELDS)
+    .lean();
   if (!item) throw new ApiError(404, 'Item not found');
   await markSaved([item], req.user?._id);
   const similar = await Item.find({ category: item.category, _id: { $ne: item._id }, status: 'active' })
