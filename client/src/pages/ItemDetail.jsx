@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { CheckCircle2, ChevronLeft, Leaf, Mail, MapPin, Repeat2 } from 'lucide-react';
-import { completeItem, fetchItem } from '../api/items';
+import { CheckCircle2, ChevronLeft, Clock, Leaf, Mail, MapPin, Repeat2 } from 'lucide-react';
+import { fetchItem } from '../api/items';
 import { fetchAssumptions, fetchSwapMatches } from '../api/community';
 import { useAuth } from '../context/AuthContext';
 import { useAsync, usePageTitle } from '../lib/hooks';
@@ -11,6 +11,8 @@ import ImageGallery from '../components/items/ImageGallery';
 import ScoreBreakdown from '../components/items/ScoreBreakdown';
 import SwapModal from '../components/items/SwapModal';
 import SaveButton from '../components/items/SaveButton';
+import ListingActions from '../components/items/ListingActions';
+import StatusBadge from '../components/ui/StatusBadge';
 import ItemGrid from '../components/items/ItemGrid';
 import TypePill from '../components/ui/TypePill';
 import Avatar from '../components/ui/Avatar';
@@ -41,25 +43,11 @@ export default function ItemDetail() {
   const wantsMatches = Boolean(user && swapItem?.type === 'swap' && swapItem.owner?._id === user._id && swapItem.status === 'active' && swapItem.wantedCategory);
   const matches = useAsync(() => (wantsMatches ? fetchSwapMatches(swapItem._id) : Promise.resolve(null)), [wantsMatches, swapItem?._id]);
   const [swapOpen, setSwapOpen] = useState(false);
-  const [completing, setCompleting] = useState(false);
   const item = data?.item;
   usePageTitle(item?.title || 'Item');
 
   const isOwner = user && item && item.owner?._id === user._id;
   const co2 = item && assumptions.data ? item.estimatedKg * assumptions.data.co2PerKg : null;
-
-  async function onComplete() {
-    setCompleting(true);
-    try {
-      const res = await completeItem(item._id);
-      toast.success(res.message || 'Marked as completed');
-      reload();
-    } catch (err) {
-      toast.error(err.message);
-    } finally {
-      setCompleting(false);
-    }
-  }
 
   const contactHref = item?.owner?.email
     ? `mailto:${item.owner.email}?subject=${encodeURIComponent(`GreenLoop: ${item.title}`)}&body=${encodeURIComponent(`Hi ${item.owner.name.split(' ')[0]}, I'm interested in "${item.title}" on GreenLoop.`)}`
@@ -86,6 +74,7 @@ export default function ItemDetail() {
               <div>
                 <div className="flex items-center gap-3">
                   <TypePill type={item.type} />
+                  {item.status !== 'active' && <StatusBadge status={item.status} />}
                   <span className="text-xs text-ink-muted">{item.category} · Listed {timeAgo(item.createdAt)}</span>
                 </div>
                 <h1 className="mt-4 text-4xl leading-tight tracking-tightest md:text-5xl">{item.title}</h1>
@@ -106,20 +95,31 @@ export default function ItemDetail() {
 
                 <p className="mt-6 whitespace-pre-line leading-relaxed text-ink-muted">{item.description}</p>
 
-                {item.status === 'completed' ? (
+                {isOwner && (
+                  <div className="mt-6 space-y-3 rounded-card border border-line bg-surface p-4">
+                    <p className="text-sm font-semibold">Manage your listing</p>
+                    {item.status === 'paused' && <p className="text-sm text-ink-muted">Paused — only you can see this listing. Resume it to show it in Explore again.</p>}
+                    {item.status === 'reserved' && <p className="text-sm text-ink-muted">Reserved — still visible, but marked as taken for now.</p>}
+                    {item.status === 'completed' && <p className="text-sm text-ink-muted">Completed — counted in your impact. Reopen it to make it available again (the impact is removed).</p>}
+                    <ListingActions item={item} onChanged={reload} onDeleted={() => navigate('/dashboard')} />
+                    {item.status !== 'completed' && <Button to="/dashboard" variant="ghost" size="sm">Edit in dashboard</Button>}
+                  </div>
+                )}
+
+                {!isOwner && item.status === 'completed' && (
                   <p className="mt-6 inline-flex items-center gap-2 rounded-full bg-forest-100 px-4 py-2 text-sm font-medium text-forest-900">
                     <CheckCircle2 className="h-4 w-4" strokeWidth={1.5} /> This item found a new home
                   </p>
-                ) : (
+                )}
+                {!isOwner && item.status === 'reserved' && (
+                  <p className="mt-6 inline-flex items-center gap-2 rounded-full bg-marigold-100 px-4 py-2 text-sm font-medium text-[#8A5A12]">
+                    <Clock className="h-4 w-4" strokeWidth={1.5} /> Reserved for someone — check back soon
+                  </p>
+                )}
+
+                {!isOwner && (
                   <div className="mt-6 flex flex-wrap gap-3">
-                    {isOwner ? (
-                      <>
-                        <Button variant="accent" size="lg" loading={completing} onClick={onComplete}>
-                          <CheckCircle2 className="h-4 w-4" strokeWidth={1.5} /> Mark as completed
-                        </Button>
-                        <Button to="/dashboard" variant="outline" size="lg">Manage in dashboard</Button>
-                      </>
-                    ) : (
+                    {item.status === 'active' && (
                       <>
                         {item.type === 'swap' && (
                           <Button variant="accent" size="lg" onClick={() => (user ? setSwapOpen(true) : navigate('/login', { state: { from: `/items/${item._id}` } }))}>

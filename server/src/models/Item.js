@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { CITIES, CONDITIONS, TYPES } from '../services/catalog.js';
+import { CITIES, CONDITIONS, STATUSES, TYPES } from '../services/catalog.js';
 
 const itemSchema = new mongoose.Schema(
   {
@@ -19,7 +19,7 @@ const itemSchema = new mongoose.Schema(
       default: [],
     },
     owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    status: { type: String, enum: ['active', 'completed'], default: 'active' },
+    status: { type: String, enum: STATUSES, default: 'active' },
     circularityScore: { type: Number, min: 0, max: 100, default: 0 },
     scoreBand: { type: String, default: 'Low' },
     scoreBreakdown: { type: Object, default: {} },

@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { CheckCircle2, Pencil, Plus, Trash2, PackageOpen } from 'lucide-react';
-import { completeItem, deleteItem, fetchItems, updateItem, uploadImages } from '../../api/items';
+import { Pencil, Plus, PackageOpen } from 'lucide-react';
+import { fetchItems, updateItem, uploadImages } from '../../api/items';
 import { useMeta } from '../../api/meta';
 import { useAsync } from '../../lib/hooks';
 import { priceLabel } from '../../lib/format';
 import SmartImage from '../ui/SmartImage';
 import TypePill from '../ui/TypePill';
+import StatusBadge from '../ui/StatusBadge';
+import ListingActions from '../items/ListingActions';
 import Button from '../ui/Button';
 import Modal from '../ui/Modal';
 import Field from '../ui/Field';
@@ -76,25 +78,9 @@ function EditModal({ item, onClose, onSaved }) {
 }
 
 export default function MyListings({ userId }) {
-  const { data, loading, error, reload } = useAsync(() => fetchItems({ owner: userId, limit: 48 }).then(async (active) => {
-    const done = await fetchItems({ owner: userId, status: 'completed', limit: 48 });
-    return [...active.items, ...done.items];
-  }), [userId]);
+  // status=all returns every status (including paused), which the API only allows for your own listings.
+  const { data, loading, error, reload } = useAsync(() => fetchItems({ owner: userId, status: 'all', limit: 48 }).then((d) => d.items), [userId]);
   const [editing, setEditing] = useState(null);
-  const [busyId, setBusyId] = useState('');
-
-  async function run(id, fn, success) {
-    setBusyId(id);
-    try {
-      await fn();
-      toast.success(success);
-      reload();
-    } catch (err) {
-      toast.error(err.message);
-    } finally {
-      setBusyId('');
-    }
-  }
 
   if (loading) return <div className="space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-24" />)}</div>;
   if (error) return <ErrorState message={error.message} onRetry={reload} />;
@@ -106,25 +92,24 @@ export default function MyListings({ userId }) {
     <>
       <ul className="space-y-3">
         {data.map((item) => (
-          <li key={item._id} className="flex flex-col gap-4 rounded-card border border-line bg-surface p-3 shadow-soft sm:flex-row sm:items-center">
-            <Link to={`/items/${item._id}`} className="flex flex-1 items-center gap-4">
+          <li key={item._id} className={`flex flex-col gap-4 rounded-card border border-line bg-surface p-3 shadow-soft lg:flex-row lg:items-center ${item.status === 'paused' ? 'opacity-80' : ''}`}>
+            <Link to={`/items/${item._id}`} className="flex min-w-0 flex-1 items-center gap-4">
               <SmartImage src={item.images?.[0]} alt={item.title} className="h-20 w-24 shrink-0 rounded-lg" />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
+                  <StatusBadge status={item.status} />
                   <TypePill type={item.type} />
-                  {item.status === 'completed' && <span className="rounded-full bg-ink/10 px-2 py-0.5 text-xs font-medium">Completed</span>}
                 </div>
                 <p className="mt-1.5 truncate font-semibold">{item.title}</p>
                 <p className="num text-sm text-ink-muted">{priceLabel(item)} · Score {item.circularityScore}</p>
               </div>
             </Link>
-            {item.status === 'active' && (
-              <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2 lg:max-w-[22rem] lg:justify-end">
+              {item.status !== 'completed' && (
                 <Button size="sm" variant="outline" onClick={() => setEditing(item)}><Pencil className="h-4 w-4" strokeWidth={1.5} /> Edit</Button>
-                <Button size="sm" variant="primary" loading={busyId === item._id} onClick={() => run(item._id, () => completeItem(item._id), 'Marked as completed')}><CheckCircle2 className="h-4 w-4" strokeWidth={1.5} /> Complete</Button>
-                <Button size="sm" variant="ghost" aria-label={`Delete ${item.title}`} onClick={() => window.confirm(`Delete “${item.title}”?`) && run(item._id, () => deleteItem(item._id), 'Listing deleted')}><Trash2 className="h-4 w-4 text-error" strokeWidth={1.5} /></Button>
-              </div>
-            )}
+              )}
+              <ListingActions item={item} size="sm" onChanged={reload} onDeleted={reload} className="lg:justify-end" />
+            </div>
           </li>
         ))}
       </ul>

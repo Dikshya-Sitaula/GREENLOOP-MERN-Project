@@ -3,7 +3,9 @@ import Favorite from '../models/Favorite.js';
 import { ApiError, ok } from '../utils/http.js';
 import { listItems, markSaved, OWNER_FIELDS } from '../services/itemService.js';
 import { calculateCircularity, withCircularity } from '../services/circularityService.js';
-import { estimateKg, recordCompletion } from '../services/impactService.js';
+import { estimateKg } from '../services/impactService.js';
+import { changeStatus } from '../services/listingStatus.js';
+import SwapRequest from '../models/SwapRequest.js';
 import { publicPath } from '../middleware/upload.js';
 import { deleteUploads, isLocalUpload, uploadExists } from '../services/uploadService.js';
 
@@ -40,6 +42,9 @@ export async function getOne(req, res) {
     .populate('owner', req.user ? `${OWNER_FIELDS} email` : OWNER_FIELDS)
     .lean();
   if (!item) throw new ApiError(404, 'Item not found');
+  // Paused listings are private to their owner (and admins); everyone else sees a 404.
+  const viewerOwns = req.user && (String(item.owner._id) === String(req.user._id) || req.user.role === 'admin');
+  if (item.status === 'paused' && !viewerOwns) throw new ApiError(404, 'Item not found');
   await markSaved([item], req.user?._id);
   const similar = await Item.find({ category: item.category, _id: { $ne: item._id }, status: 'active' })
     .sort({ createdAt: -1 })
@@ -85,19 +90,30 @@ export async function update(req, res) {
 
 export async function remove(req, res) {
   const item = await ownedItem(req);
-  await Promise.all([item.deleteOne(), Favorite.deleteMany({ item: item._id })]);
+  if (item.status === 'completed') throw new ApiError(400, 'Reopen this listing before deleting it so your impact stays accurate');
+  await Promise.all([
+    item.deleteOne(),
+    Favorite.deleteMany({ item: item._id }),
+    // Swap proposals that involve a deleted listing can no longer be fulfilled.
+    SwapRequest.updateMany({ status: 'pending', $or: [{ offeredItem: item._id }, { requestedItem: item._id }] }, { status: 'rejected' }),
+  ]);
   await deleteUploads(item.images);
   ok(res, null, 'Listing deleted');
 }
 
-export async function complete(req, res) {
+// Single entry point for status changes; changeStatus enforces the allowed transitions.
+export async function setStatus(req, res) {
   const item = await ownedItem(req);
-  if (item.status === 'completed') throw new ApiError(400, 'Already marked as completed');
-  item.status = 'completed';
-  item.completedAt = new Date();
-  await item.save();
-  const record = await recordCompletion(item, item.owner);
-  ok(res, { item, record }, 'Nice — your impact has been updated');
+  const { status } = req.body;
+  const from = item.status;
+  await changeStatus(item, status);
+  const messages = {
+    completed: 'Nice — your impact has been updated',
+    active: from === 'completed' ? 'Listing reopened and impact adjusted' : 'Your listing is active again',
+    reserved: 'Marked as reserved',
+    paused: 'Listing paused — only you can see it',
+  };
+  ok(res, item, messages[status]);
 }
 
 // Live preview used by the create-listing wizard. Pure calculation, no DB writes.

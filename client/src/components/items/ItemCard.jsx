@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { MapPin } from 'lucide-react';
 import SmartImage from '../ui/SmartImage';
 import TypePill from '../ui/TypePill';
+import StatusBadge from '../ui/StatusBadge';
 import CircularityRing from '../ui/CircularityRing';
 import SaveButton from './SaveButton';
 import { priceLabel } from '../../lib/format';
@@ -28,11 +29,7 @@ export default function ItemCard({ item, onSavedChange }) {
             imgClassName="transition-transform duration-500 ease-out group-hover:scale-[1.04]"
           />
           <TypePill type={item.type} className="absolute left-3 top-3 shadow-soft" />
-          {item.status === 'completed' && (
-            <span className="absolute bottom-3 left-3 rounded-full bg-ink/80 px-2.5 py-1 text-xs font-medium text-white">
-              Found a new home
-            </span>
-          )}
+          {item.status && item.status !== 'active' && <StatusBadge status={item.status} className="absolute bottom-3 left-3 shadow-soft" />}
         </div>
         <div className="p-4">
           <div className="flex items-start justify-between gap-3">

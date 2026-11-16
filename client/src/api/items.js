@@ -9,7 +9,7 @@ export const fetchItem = (id) => unwrap(api.get(`/items/${id}`));
 export const createItem = (body) => unwrap(api.post('/items', body));
 export const updateItem = (id, body) => unwrap(api.patch(`/items/${id}`, body));
 export const deleteItem = (id) => unwrap(api.delete(`/items/${id}`));
-export const completeItem = (id) => unwrap(api.post(`/items/${id}/complete`));
+export const setItemStatus = (id, status) => unwrap(api.patch(`/items/${id}/status`, { status }));
 export const previewScore = (body) => unwrap(api.post('/items/score-preview', body));
 
 export const uploadImages = (files) => {

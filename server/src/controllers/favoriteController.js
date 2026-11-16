@@ -8,7 +8,10 @@ export async function list(req, res) {
     .sort({ createdAt: -1 })
     .populate({ path: 'item', populate: { path: 'owner', select: OWNER_FIELDS } })
     .lean();
-  const items = favs.map((f) => f.item).filter(Boolean).map((i) => ({ ...i, saved: true }));
+  const items = favs
+    .map((f) => f.item)
+    .filter((i) => i && (i.status !== 'paused' || String(i.owner?._id) === String(req.user._id)))
+    .map((i) => ({ ...i, saved: true }));
   ok(res, items);
 }
 

@@ -5,7 +5,7 @@ import { optionalAuth, protect } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { uploadImages } from '../middleware/upload.js';
 import { asyncHandler } from '../utils/http.js';
-import { CITIES, CONDITIONS, TYPES } from '../services/catalog.js';
+import { CITIES, CONDITIONS, STATUSES, TYPES } from '../services/catalog.js';
 import { isCategory } from '../services/categoryService.js';
 
 const categoryField = (chain) => chain.custom((v) => isCategory(v));
@@ -52,6 +52,11 @@ router.get('/:id', optionalAuth, asyncHandler(items.getOne));
 router.post('/', protect, validate([...fields(), sellNeedsPrice]), asyncHandler(items.create));
 router.patch('/:id', protect, validate(fields(true)), asyncHandler(items.update));
 router.delete('/:id', protect, asyncHandler(items.remove));
-router.post('/:id/complete', protect, asyncHandler(items.complete));
+router.patch(
+  '/:id/status',
+  protect,
+  validate([body('status').isIn(STATUSES).withMessage(`Status must be one of: ${STATUSES.join(', ')}`)]),
+  asyncHandler(items.setStatus)
+);
 
 export default router;
