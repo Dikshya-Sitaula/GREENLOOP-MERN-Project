@@ -6,7 +6,7 @@ import { calculateCircularity, withCircularity } from '../services/circularitySe
 import { estimateKg, recordCompletion } from '../services/impactService.js';
 import { publicPath } from '../middleware/upload.js';
 
-const EDITABLE = ['title', 'description', 'category', 'condition', 'type', 'price', 'wantInReturn', 'city', 'images'];
+const EDITABLE = ['title', 'description', 'category', 'condition', 'type', 'price', 'wantInReturn', 'wantedCategory', 'wantedNote', 'city', 'images'];
 
 // Loads an item and enforces that the caller owns it (or is an admin).
 async function ownedItem(req) {
@@ -19,7 +19,11 @@ async function ownedItem(req) {
 
 function normalise(item) {
   if (item.type !== 'sell') item.price = 0;
-  if (item.type !== 'swap' && item.type !== 'repair') item.wantInReturn = item.wantInReturn || '';
+  if (item.type !== 'repair') item.wantInReturn = '';
+  if (item.type !== 'swap') {
+    item.wantedCategory = '';
+    item.wantedNote = '';
+  }
   withCircularity(item);
   item.estimatedKg = estimateKg(item.category);
   return item;

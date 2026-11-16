@@ -1,4 +1,5 @@
 import { TYPE_META } from '../../lib/listingTypes';
+import CategoryIcon from '../../lib/categoryIcons';
 
 const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
@@ -33,11 +34,15 @@ export default function FilterPanel({ filters, onChange, meta }) {
         ))}
       </Group>
       <Group title="Category">
-        {(meta?.categories || []).map((c) => (
-          <Check key={c.name} checked={filters.category.includes(c.name)} onChange={() => set({ category: toggle(filters.category, c.name) })}>
-            {c.name}
-          </Check>
-        ))}
+        <div className="max-h-72 overflow-y-auto pr-1">
+          {(meta?.categories || []).map((c) => (
+            <Check key={c.name} checked={filters.category.includes(c.name)} onChange={() => set({ category: toggle(filters.category, c.name) })}>
+              <CategoryIcon name={c.icon} className="h-4 w-4 shrink-0 text-ink-muted" />
+              <span className="flex-1">{c.name}</span>
+              <span className="num text-xs text-ink-muted">{c.count}</span>
+            </Check>
+          ))}
+        </div>
       </Group>
       <Group title="Condition">
         {(meta?.conditions || []).map((c) => (

@@ -1,4 +1,4 @@
-import { CATEGORIES } from './catalog.js';
+import { getCategory } from './categoryService.js';
 
 // Rule-based Circularity Score (0–100). Every input is a published assumption,
 // so the score is explainable to users in the breakdown and "How we calculate".
@@ -15,7 +15,7 @@ export function bandFor(score) {
 }
 
 export function calculateCircularity({ condition, category, type }) {
-  const cat = CATEGORIES[category] || { longevity: 10, repairability: 7, demand: 7 };
+  const cat = getCategory(category) || { longevity: 10, repairability: 7, demand: 7 };
   const breakdown = {
     condition: CONDITION_POINTS[condition] ?? 10,
     longevity: cat.longevity,

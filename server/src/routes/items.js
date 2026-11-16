@@ -5,7 +5,10 @@ import { optionalAuth, protect } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { uploadImages } from '../middleware/upload.js';
 import { asyncHandler } from '../utils/http.js';
-import { CATEGORY_NAMES, CITIES, CONDITIONS, TYPES } from '../services/catalog.js';
+import { CITIES, CONDITIONS, TYPES } from '../services/catalog.js';
+import { isCategory } from '../services/categoryService.js';
+
+const categoryField = (chain) => chain.custom((v) => isCategory(v));
 
 const router = Router();
 
@@ -14,12 +17,14 @@ const fields = (optional = false) => {
   return [
     opt(body('title').trim().isLength({ min: 3, max: 90 })).withMessage('Title must be 3–90 characters'),
     opt(body('description').trim().isLength({ min: 10, max: 2000 })).withMessage('Description must be 10–2000 characters'),
-    opt(body('category').isIn(CATEGORY_NAMES)).withMessage('Choose a category'),
+    opt(categoryField(body('category'))).withMessage('Choose a category'),
     opt(body('condition').isIn(CONDITIONS)).withMessage('Choose a condition'),
     opt(body('type').isIn(TYPES)).withMessage('Choose how you want to pass it on'),
     opt(body('city').isIn(CITIES)).withMessage('Choose a city'),
     body('price').optional().isFloat({ min: 0, max: 10000000 }).withMessage('Price must be a positive number').toFloat(),
     body('wantInReturn').optional().trim().isLength({ max: 140 }).withMessage('Keep it under 140 characters'),
+    body('wantedCategory').optional({ values: 'falsy' }).custom((v) => isCategory(v)).withMessage('Choose a valid wanted category'),
+    body('wantedNote').optional().trim().isLength({ max: 140 }).withMessage('Keep the note under 140 characters'),
     body('images').optional().isArray({ max: 5 }).withMessage('Up to 5 images'),
     body('images.*').optional().isString().matches(/^(\/uploads\/[\w.-]+|https:\/\/[^\s]+)$/).withMessage('Invalid image URL'),
   ];
@@ -31,7 +36,7 @@ const sellNeedsPrice = body('price').custom((v, { req }) => {
 });
 
 router.post('/upload', protect, uploadImages, items.uploadFiles);
-router.post('/score-preview', validate([body('category').isIn(CATEGORY_NAMES), body('condition').isIn(CONDITIONS), body('type').isIn(TYPES)]), items.scorePreview);
+router.post('/score-preview', validate([categoryField(body('category')).withMessage('Choose a category'), body('condition').isIn(CONDITIONS), body('type').isIn(TYPES)]), items.scorePreview);
 
 router.get(
   '/',

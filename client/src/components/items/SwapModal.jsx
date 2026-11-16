@@ -6,8 +6,7 @@ import Button from '../ui/Button';
 import SmartImage from '../ui/SmartImage';
 import Field from '../ui/Field';
 import { EmptyState, ErrorState, Skeleton } from '../ui/States';
-import { fetchItems } from '../../api/items';
-import { proposeSwap } from '../../api/community';
+import { fetchSwapMatches, proposeSwap } from '../../api/community';
 import { useAuth } from '../../context/AuthContext';
 
 export default function SwapModal({ open, onClose, target }) {
@@ -19,8 +18,9 @@ export default function SwapModal({ open, onClose, target }) {
 
   const load = () => {
     setMine({ items: null, error: null });
-    fetchItems({ owner: user._id, limit: 48 })
-      .then((d) => setMine({ items: d.items, error: null }))
+    // The API ranks items in the listing's wanted category first.
+    fetchSwapMatches(target._id)
+      .then((d) => setMine({ items: d.items, error: null, wanted: d.wantedCategory }))
       .catch((error) => setMine({ items: null, error }));
   };
   useEffect(() => {
@@ -45,7 +45,10 @@ export default function SwapModal({ open, onClose, target }) {
 
   return (
     <Modal open={open} onClose={onClose} title={`Swap for “${target?.title}”`}>
-      <p className="text-sm text-ink-muted">Choose one of your active items to offer.</p>
+      <p className="text-sm text-ink-muted">
+        Choose one of your active items to offer.
+        {mine.wanted && <> They are looking for <strong className="text-ink">{mine.wanted}</strong>{target?.wantedNote ? ` — ${target.wantedNote}` : ''}.</>}
+      </p>
       <div className="mt-4">
         {mine.error ? (
           <ErrorState message={mine.error.message} onRetry={load} />
@@ -60,7 +63,8 @@ export default function SwapModal({ open, onClose, target }) {
                 <label className={`flex cursor-pointer items-center gap-3 rounded-lg border p-2.5 transition ${chosen === it._id ? 'border-forest-700 bg-forest-100/50' : 'border-line hover:border-ink/30'}`}>
                   <input type="radio" name="offer" className="accent-forest-700" checked={chosen === it._id} onChange={() => setChosen(it._id)} />
                   <SmartImage src={it.images?.[0]} alt="" className="h-12 w-12 shrink-0 rounded-md" />
-                  <span className="line-clamp-1 text-sm font-medium">{it.title}</span>
+                  <span className="line-clamp-1 flex-1 text-sm font-medium">{it.title}</span>
+                  {it.matchesWanted && <span className="shrink-0 rounded-full bg-forest-100 px-2 py-0.5 text-xs font-medium text-forest-900">Good match</span>}
                 </label>
               </li>
             ))}

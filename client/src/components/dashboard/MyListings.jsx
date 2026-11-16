@@ -15,7 +15,7 @@ import { EmptyState, ErrorState, Skeleton } from '../ui/States';
 
 function EditModal({ item, onClose, onSaved }) {
   const meta = useMeta();
-  const [form, setForm] = useState({ title: item.title, description: item.description, condition: item.condition, price: item.price, wantInReturn: item.wantInReturn || '' });
+  const [form, setForm] = useState({ title: item.title, description: item.description, condition: item.condition, price: item.price, wantInReturn: item.wantInReturn || '', wantedCategory: item.wantedCategory || '', wantedNote: item.wantedNote || '' });
   const [saving, setSaving] = useState(false);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -41,7 +41,16 @@ function EditModal({ item, onClose, onSaved }) {
           {(meta?.conditions || [form.condition]).map((c) => <option key={c}>{c}</option>)}
         </Field>
         {item.type === 'sell' && <Field label="Price (NPR)" type="number" min="1" value={form.price} onChange={set('price')} />}
-        {(item.type === 'swap' || item.type === 'repair') && <Field label={item.type === 'swap' ? 'Want in return' : 'What needs fixing?'} value={form.wantInReturn} onChange={set('wantInReturn')} maxLength={140} />}
+        {item.type === 'repair' && <Field label="What needs fixing?" value={form.wantInReturn} onChange={set('wantInReturn')} maxLength={140} />}
+        {item.type === 'swap' && (
+          <>
+            <Field label="Wanted category" as="select" value={form.wantedCategory} onChange={set('wantedCategory')}>
+              <option value="">Open to anything</option>
+              {(meta?.categories || []).map((c) => <option key={c.name}>{c.name}</option>)}
+            </Field>
+            <Field label="Note (optional)" value={form.wantedNote} onChange={set('wantedNote')} maxLength={140} />
+          </>
+        )}
         <Field label="Description" as="textarea" value={form.description} onChange={set('description')} maxLength={2000} />
         <Button type="submit" className="w-full" loading={saving}>Save changes</Button>
       </form>

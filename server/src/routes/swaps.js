@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { body } from 'express-validator';
+import { body, param } from 'express-validator';
 import * as swaps from '../controllers/swapController.js';
 import { protect } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
@@ -9,6 +9,7 @@ const router = Router();
 router.use(protect);
 
 router.get('/', asyncHandler(swaps.mine));
+router.get('/matches/:itemId', validate([param('itemId').isMongoId().withMessage('Invalid item')]), asyncHandler(swaps.matches));
 router.post(
   '/',
   validate([

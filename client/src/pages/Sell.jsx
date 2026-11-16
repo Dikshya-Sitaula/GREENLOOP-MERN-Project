@@ -35,7 +35,7 @@ export default function Sell() {
   const [photos, setPhotos] = useState([]);
   const [errors, setErrors] = useState({});
   const [publishing, setPublishing] = useState(false);
-  const [form, setForm] = useState({ type: '', title: '', category: '', condition: '', city: user?.city || 'Kathmandu', price: '', wantInReturn: '', description: '' });
+  const [form, setForm] = useState({ type: '', title: '', category: '', condition: '', city: user?.city || 'Kathmandu', price: '', wantInReturn: '', wantedCategory: '', wantedNote: '', description: '' });
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   useEffect(() => () => photos.forEach((p) => URL.revokeObjectURL(p.preview)), []); // eslint-disable-line react-hooks/exhaustive-deps

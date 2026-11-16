@@ -8,6 +8,6 @@ const router = Router();
 
 router.get('/global', asyncHandler(async (req, res) => ok(res, await globalImpact())));
 router.get('/me', protect, asyncHandler(async (req, res) => ok(res, await userImpact(req.user._id))));
-router.get('/assumptions', (req, res) => ok(res, { ...assumptions(), scoreMax: SCORE_MAX }));
+router.get('/assumptions', asyncHandler(async (req, res) => ok(res, { ...(await assumptions()), scoreMax: SCORE_MAX })));
 
 export default router;

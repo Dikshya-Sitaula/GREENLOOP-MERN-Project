@@ -1,15 +1,17 @@
 import mongoose from 'mongoose';
-import { CATEGORY_NAMES, CITIES, CONDITIONS, TYPES } from '../services/catalog.js';
+import { CITIES, CONDITIONS, TYPES } from '../services/catalog.js';
 
 const itemSchema = new mongoose.Schema(
   {
     title: { type: String, required: true, trim: true, maxlength: 90 },
     description: { type: String, required: true, trim: true, maxlength: 2000 },
-    category: { type: String, required: true, enum: CATEGORY_NAMES },
+    category: { type: String, required: true, trim: true }, // validated against the Category collection
     condition: { type: String, required: true, enum: CONDITIONS },
     type: { type: String, required: true, enum: TYPES },
     price: { type: Number, default: 0, min: 0 },
-    wantInReturn: { type: String, default: '', trim: true, maxlength: 140 },
+    wantInReturn: { type: String, default: '', trim: true, maxlength: 140 }, // repair listings: what needs fixing
+    wantedCategory: { type: String, default: '', trim: true }, // swap listings: category the owner would like back
+    wantedNote: { type: String, default: '', trim: true, maxlength: 140 },
     city: { type: String, required: true, enum: CITIES },
     images: {
       type: [String],

@@ -8,7 +8,11 @@ import { StaggerGroup, StaggerItem } from '../ui/Reveal';
 // First tile is featured (2x2); the last spans two columns so the grid closes cleanly at 8 categories.
 const spanFor = (i, n) => (i === 0 ? 'md:col-span-2 md:row-span-2' : i === n - 1 && n % 2 === 0 ? 'md:col-span-2' : '');
 
-export default function CategoryBento({ categories }) {
+const FEATURED = 8;
+
+export default function CategoryBento({ categories: all }) {
+  // The bento shows the eight busiest categories; the rest are one click away in Explore.
+  const categories = all && [...all].sort((a, b) => b.count - a.count).slice(0, FEATURED);
   return (
     <section className="section bg-surface">
       <div className="site-container">
@@ -37,6 +41,11 @@ export default function CategoryBento({ categories }) {
                 </StaggerItem>
               ))}
         </StaggerGroup>
+        {all && all.length > FEATURED && (
+          <p className="mt-8 text-center text-sm text-ink-muted">
+            Plus {all.length - FEATURED} more — <Link to="/explore" className="font-medium text-forest-700 underline">browse all categories</Link>
+          </p>
+        )}
       </div>
     </section>
   );

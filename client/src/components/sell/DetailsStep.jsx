@@ -26,10 +26,19 @@ export default function DetailsStep({ form, set, errors, meta }) {
             {form.type === 'sell' && (
               <Field label="Price (NPR)" type="number" min="0" inputMode="numeric" placeholder="4500" value={form.price} onChange={set('price')} error={errors.price} />
             )}
-            {(form.type === 'swap' || form.type === 'repair') && (
-              <Field label={form.type === 'swap' ? 'Want in return' : 'What needs fixing?'} maxLength={140} value={form.wantInReturn} onChange={set('wantInReturn')} error={errors.wantInReturn} />
+            {form.type === 'repair' && (
+              <Field label="What needs fixing?" maxLength={140} value={form.wantInReturn} onChange={set('wantInReturn')} error={errors.wantInReturn} />
+            )}
+            {form.type === 'swap' && (
+              <Field label="Wanted category" as="select" value={form.wantedCategory} onChange={set('wantedCategory')} error={errors.wantedCategory} hint="Helps us match you with the right swaps">
+                <option value="">Open to anything</option>
+                {(meta?.categories || []).map((c) => <option key={c.name}>{c.name}</option>)}
+              </Field>
             )}
           </div>
+          {form.type === 'swap' && (
+            <Field label="Note (optional)" maxLength={140} placeholder="e.g. A film camera or tripod" value={form.wantedNote} onChange={set('wantedNote')} error={errors.wantedNote} />
+          )}
           <Field label="Description" as="textarea" maxLength={2000} placeholder="Age, size, why you're passing it on, pickup details…" value={form.description} onChange={set('description')} error={errors.description} />
         </div>
         <ScorePreview category={form.category} condition={form.condition} type={form.type} />

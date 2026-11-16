@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { CheckCircle2, ChevronLeft, Leaf, Mail, MapPin, Repeat2 } from 'lucide-react';
 import { completeItem, fetchItem } from '../api/items';
-import { fetchAssumptions } from '../api/community';
+import { fetchAssumptions, fetchSwapMatches } from '../api/community';
 import { useAuth } from '../context/AuthContext';
 import { useAsync, usePageTitle } from '../lib/hooks';
 import { formatNumber, priceLabel, timeAgo } from '../lib/format';
@@ -37,6 +37,9 @@ export default function ItemDetail() {
   const { user } = useAuth();
   const { data, loading, error, reload } = useAsync(() => fetchItem(id), [id, user?._id]);
   const assumptions = useAsync(fetchAssumptions, []);
+  const swapItem = data?.item;
+  const wantsMatches = Boolean(user && swapItem?.type === 'swap' && swapItem.owner?._id === user._id && swapItem.status === 'active' && swapItem.wantedCategory);
+  const matches = useAsync(() => (wantsMatches ? fetchSwapMatches(swapItem._id) : Promise.resolve(null)), [wantsMatches, swapItem?._id]);
   const [swapOpen, setSwapOpen] = useState(false);
   const [completing, setCompleting] = useState(false);
   const item = data?.item;
@@ -87,7 +90,14 @@ export default function ItemDetail() {
                 </div>
                 <h1 className="mt-4 text-4xl leading-tight tracking-tightest md:text-5xl">{item.title}</h1>
                 <p className="num mt-4 font-display text-4xl text-forest-900">{priceLabel(item)}</p>
-                {item.type === 'swap' && item.wantInReturn && <p className="mt-2 text-sm text-ink-muted">Looking for: <span className="font-medium text-ink">{item.wantInReturn}</span></p>}
+                {item.type === 'swap' && (item.wantedCategory || item.wantedNote) && (
+                  <p className="mt-2 text-sm text-ink-muted">
+                    Looking for:{' '}
+                    {item.wantedCategory && <Link to={`/explore?category=${encodeURIComponent(item.wantedCategory)}&type=swap`} className="font-medium text-ink underline decoration-line underline-offset-2 hover:decoration-ink">{item.wantedCategory}</Link>}
+                    {item.wantedNote && <span className="font-medium text-ink">{item.wantedCategory ? ' — ' : ''}{item.wantedNote}</span>}
+                  </p>
+                )}
+                {item.type === 'repair' && item.wantInReturn && <p className="mt-2 text-sm text-ink-muted">Needs fixing: <span className="font-medium text-ink">{item.wantInReturn}</span></p>}
 
                 <dl className="mt-6 grid grid-cols-2 gap-4 rounded-card border border-line bg-surface p-4 text-sm">
                   <div><dt className="text-ink-muted">Condition</dt><dd className="mt-0.5 font-medium">{item.condition}</dd></div>
@@ -150,6 +160,14 @@ export default function ItemDetail() {
                 <p className="mt-4 text-xs text-forest-700/80">Estimates based on average category weight. <Link to="/impact" className="underline">How we calculate</Link></p>
               </div>
             </div>
+
+            {matches.data?.items?.length > 0 && (
+              <div className="mt-14">
+                <h2 className="text-3xl tracking-tightest">Possible swaps</h2>
+                <p className="mt-2 text-sm text-ink-muted">Swap listings in {item.wantedCategory}, the category you asked for.</p>
+                <div className="mt-6"><ItemGrid items={matches.data.items} /></div>
+              </div>
+            )}
 
             {data.similar.length > 0 && (
               <div className="mt-16">

@@ -20,6 +20,9 @@ export default function ReviewStep({ form, photos }) {
             <h3 className="mt-3 text-2xl">{form.title}</h3>
             <p className="num mt-1 text-xl font-semibold text-forest-900">{price}</p>
             <p className="mt-2 text-sm text-ink-muted">{form.category} · {form.condition} · {form.city}</p>
+            {form.type === 'swap' && (form.wantedCategory || form.wantedNote) && (
+              <p className="mt-2 text-sm text-ink-muted">Looking for: <span className="font-medium text-ink">{[form.wantedCategory, form.wantedNote].filter(Boolean).join(' — ')}</span></p>
+            )}
             <p className="mt-4 line-clamp-4 text-sm text-ink-muted">{form.description}</p>
           </div>
         </div>

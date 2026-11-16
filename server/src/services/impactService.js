@@ -2,7 +2,8 @@ import mongoose from 'mongoose';
 import ImpactRecord from '../models/ImpactRecord.js';
 import Item from '../models/Item.js';
 import User from '../models/User.js';
-import { CATEGORIES } from './catalog.js';
+import Category from '../models/Category.js';
+import { getCategory } from './categoryService.js';
 
 // Assumption: reusing an item avoids roughly 2.5 kg CO2e per kg of new goods produced.
 export const CO2_PER_KG = 2.5;
@@ -16,12 +17,12 @@ export const LEVELS = [
 ];
 
 export function estimateKg(category) {
-  return CATEGORIES[category]?.avgKg ?? 1;
+  return getCategory(category)?.avgKg ?? 1;
 }
 
 export function estimateValue(item) {
   if (item.price > 0) return item.price;
-  return CATEGORIES[item.category]?.avgValue ?? 0;
+  return getCategory(item.category)?.avgValue ?? 0;
 }
 
 const round1 = (n) => Math.round(n * 10) / 10;
@@ -146,7 +147,7 @@ export async function userImpact(userId) {
   return { totals, monthly: series, byAction: actions, level: levelFor(points), badges: badgesFor(totals), estimated: true };
 }
 
-export const assumptions = () => ({
-  co2PerKg: CO2_PER_KG,
-  categories: Object.entries(CATEGORIES).map(([name, c]) => ({ name, avgKg: c.avgKg, avgValue: c.avgValue })),
-});
+export async function assumptions() {
+  const categories = await Category.find().sort({ order: 1 }).select('name avgKg avgValue').lean();
+  return { co2PerKg: CO2_PER_KG, categories: categories.map(({ name, avgKg, avgValue }) => ({ name, avgKg, avgValue })) };
+}

@@ -2,6 +2,7 @@ import SwapRequest from '../models/SwapRequest.js';
 import Item from '../models/Item.js';
 import { ApiError, ok } from '../utils/http.js';
 import { recordCompletion } from '../services/impactService.js';
+import { swapMatches } from '../services/swapMatching.js';
 
 const populateSwap = (q) =>
   q
@@ -16,6 +17,12 @@ export async function mine(req, res) {
     populateSwap(SwapRequest.find({ fromUser: req.user._id }).sort({ createdAt: -1 })).lean(),
   ]);
   ok(res, { incoming, outgoing });
+}
+
+export async function matches(req, res) {
+  const target = await Item.findById(req.params.itemId);
+  if (!target) throw new ApiError(404, 'Item not found');
+  ok(res, await swapMatches(target, req.user._id));
 }
 
 export async function create(req, res) {
