@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { CheckCircle2, Pencil, Plus, Trash2, PackageOpen } from 'lucide-react';
-import { completeItem, deleteItem, fetchItems, updateItem } from '../../api/items';
+import { completeItem, deleteItem, fetchItems, updateItem, uploadImages } from '../../api/items';
 import { useMeta } from '../../api/meta';
 import { useAsync } from '../../lib/hooks';
 import { priceLabel } from '../../lib/format';
@@ -11,19 +11,30 @@ import TypePill from '../ui/TypePill';
 import Button from '../ui/Button';
 import Modal from '../ui/Modal';
 import Field from '../ui/Field';
+import PhotoManager from '../sell/PhotoManager';
 import { EmptyState, ErrorState, Skeleton } from '../ui/States';
 
 function EditModal({ item, onClose, onSaved }) {
   const meta = useMeta();
   const [form, setForm] = useState({ title: item.title, description: item.description, condition: item.condition, price: item.price, wantInReturn: item.wantInReturn || '', wantedCategory: item.wantedCategory || '', wantedNote: item.wantedNote || '' });
+  const [photos, setPhotos] = useState(() => (item.images || []).map((url) => ({ url, preview: url })));
   const [saving, setSaving] = useState(false);
+  const photosRef = useRef(photos);
+  photosRef.current = photos;
+  useEffect(() => () => photosRef.current.forEach((p) => p.file && URL.revokeObjectURL(p.preview)), []);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   async function save(e) {
     e.preventDefault();
+    if (!photos.length) return toast.error('Keep at least one photo');
     setSaving(true);
     try {
-      await updateItem(item._id, { ...form, price: Number(form.price) || 0 });
+      // Upload new files first, then send the final ordered list (first = cover).
+      const fresh = photos.filter((p) => p.file);
+      const uploaded = fresh.length ? (await uploadImages(fresh.map((p) => p.file))).urls : [];
+      let next = 0;
+      const images = photos.map((p) => (p.file ? uploaded[next++] : p.url));
+      await updateItem(item._id, { ...form, price: Number(form.price) || 0, images });
       toast.success('Listing updated');
       onSaved();
     } catch (err) {
@@ -31,11 +42,17 @@ function EditModal({ item, onClose, onSaved }) {
     } finally {
       setSaving(false);
     }
+    return undefined;
   }
 
   return (
-    <Modal open onClose={onClose} title="Edit listing">
+    <Modal open onClose={onClose} title="Edit listing" size="max-w-2xl">
       <form onSubmit={save} className="space-y-4">
+        <div>
+          <p className="label">Photos</p>
+          <PhotoManager photos={photos} onChange={setPhotos} />
+          <p className="mt-2 text-xs text-ink-muted">Up to 5 photos. The first one is the cover — use the star to change it.</p>
+        </div>
         <Field label="Title" value={form.title} onChange={set('title')} maxLength={90} />
         <Field label="Condition" as="select" value={form.condition} onChange={set('condition')}>
           {(meta?.conditions || [form.condition]).map((c) => <option key={c}>{c}</option>)}

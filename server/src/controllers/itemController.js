@@ -5,6 +5,7 @@ import { listItems, markSaved, OWNER_FIELDS } from '../services/itemService.js';
 import { calculateCircularity, withCircularity } from '../services/circularityService.js';
 import { estimateKg, recordCompletion } from '../services/impactService.js';
 import { publicPath } from '../middleware/upload.js';
+import { deleteUploads, isLocalUpload, uploadExists } from '../services/uploadService.js';
 
 const EDITABLE = ['title', 'description', 'category', 'condition', 'type', 'price', 'wantInReturn', 'wantedCategory', 'wantedNote', 'city', 'images'];
 
@@ -59,17 +60,33 @@ export async function create(req, res) {
 export async function update(req, res) {
   const item = await ownedItem(req);
   if (item.status === 'completed') throw new ApiError(400, 'Completed listings can no longer be edited');
+
+  // Photos: owner only (not admins), 1–5 unique images, uploaded files must exist. The first image is the cover.
+  const previousImages = [...item.images];
+  if (req.body.images !== undefined) {
+    if (!item.owner.equals(req.user._id)) throw new ApiError(403, 'Only the owner can change photos');
+    const images = [...new Set(req.body.images)];
+    if (!images.length) throw new ApiError(400, 'Keep at least one photo');
+    for (const url of images) {
+      if (!previousImages.includes(url) && isLocalUpload(url) && !(await uploadExists(url))) {
+        throw new ApiError(400, 'One of the uploaded photos could not be found');
+      }
+    }
+    req.body.images = images;
+  }
   EDITABLE.forEach((k) => {
     if (req.body[k] !== undefined) item[k] = req.body[k];
   });
   normalise(item);
   await item.save();
+  await deleteUploads(previousImages.filter((url) => !item.images.includes(url)));
   ok(res, item, 'Listing updated');
 }
 
 export async function remove(req, res) {
   const item = await ownedItem(req);
   await Promise.all([item.deleteOne(), Favorite.deleteMany({ item: item._id })]);
+  await deleteUploads(item.images);
   ok(res, null, 'Listing deleted');
 }
 
