@@ -8,9 +8,9 @@ import { EASE } from '../../lib/motion';
 import { priceLabel } from '../../lib/format';
 
 const POSITIONS = [
-  'left-0 top-[8%] w-44 sm:w-52 md:-left-6',
-  'right-0 top-[30%] w-44 sm:w-52 md:-right-4',
-  'bottom-[2%] left-[14%] w-44 sm:w-52',
+  'left-0 top-[2%] w-40 sm:w-44',
+  'right-0 top-[30%] w-40 sm:w-44',
+  'bottom-0 left-[8%] w-40 sm:w-44',
 ];
 
 function FloatingCard({ item, className, delay }) {
@@ -26,7 +26,7 @@ function FloatingCard({ item, className, delay }) {
         transition={{ duration: 7 + delay * 2, repeat: Infinity, ease: 'easeInOut' }}
       >
         <Link to={`/items/${item._id}`} className="block overflow-hidden rounded-card bg-surface p-2 shadow-lift transition-transform hover:-translate-y-1">
-          <SmartImage src={item.images?.[0]} alt={item.title} className="aspect-[4/3] rounded-lg" eager />
+          <SmartImage src={item.images?.[0]} alt={item.title} className="aspect-[16/10] rounded-lg" eager />
           <div className="px-1.5 pb-1.5 pt-2.5">
             <TypePill type={item.type} />
             <p className="mt-2 line-clamp-1 text-[13px] font-semibold text-ink">{item.title}</p>

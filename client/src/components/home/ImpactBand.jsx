@@ -31,7 +31,7 @@ export default function ImpactBand({ impact, loading, error, onRetry }) {
               ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-28" />)
               : stats.map((s) => (
                   <StaggerItem key={s.label} className="border-t border-forest-700/30 pt-5">
-                    <p className="font-display text-5xl leading-none tracking-tightest text-forest-900 md:text-6xl">
+                    <p className="whitespace-nowrap font-display text-5xl leading-none tracking-tightest text-forest-900 sm:text-4xl lg:text-[2.6rem]">
                       <CountUp value={s.value} format={s.format} />
                     </p>
                     <p className="mt-3 text-sm font-medium text-forest-700">{s.label}</p>
