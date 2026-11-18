@@ -8,7 +8,7 @@ export async function connectDB() {
     console.log(`✓ MongoDB connected (${mongoose.connection.name})`);
   } catch (err) {
     console.error('\n✗ Could not connect to MongoDB.');
-    console.error('  Is MongoDB running? Check MONGO_URI in server/.env');
+    console.error('  Is MongoDB running? Check MONGO_URI in backend/.env');
     console.error(`  MONGO_URI = ${env.mongoUri}`);
     console.error(`  Reason: ${err.message}\n`);
     process.exit(1);
