@@ -6,7 +6,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(here, '../../.env'), quiet: true });
 
 export const env = {
-  port: Number(process.env.PORT) || 5000,
+  port: Number(process.env.PORT) || 5001,
   mongoUri: process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/greenloop',
   jwtSecret: process.env.JWT_SECRET || 'dev_only_secret',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
@@ -15,3 +15,4 @@ export const env = {
 };
 
 export const UPLOAD_DIR = path.resolve(here, '../../uploads');
+export const SEED_IMAGE_DIR = path.resolve(here, '../../seed-images');

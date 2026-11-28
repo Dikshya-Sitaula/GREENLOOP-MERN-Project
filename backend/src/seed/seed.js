@@ -8,7 +8,7 @@ import Testimonial from '../models/Testimonial.js';
 import ContactMessage from '../models/ContactMessage.js';
 import { withCircularity } from '../services/circularityService.js';
 import { estimateKg, estimateValue } from '../services/impactService.js';
-import { unsplash, TYPES } from '../services/catalog.js';
+import { seedImage, TYPES } from '../services/catalog.js';
 import { seedCategories } from '../services/categoryService.js';
 import { DEMO_PASSWORD, users as userRows, items as itemRows, swapWants, testimonials as testimonialRows } from './data.js';
 
@@ -56,7 +56,7 @@ export async function seedDatabase({ log = console.log } = {}) {
         price: type === 'sell' ? price : 0,
         city,
         owner: users[ownerIdx]._id,
-        images: imgs.map((id) => unsplash(id)),
+        images: imgs.map((id) => seedImage(id)),
         description,
         wantInReturn: type === 'repair' ? wantInReturn : '',
         wantedCategory: swapWants[title]?.[0] || '',

@@ -4,7 +4,7 @@ import SmartImage from '../ui/SmartImage';
 import { EASE } from '../../lib/motion';
 
 const AUTH_IMAGE =
-  'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=1400&q=80&auto=format&fit=crop';
+  '/seed-images/1555041469-a586c61ea9bc.jpg';
 
 export default function AuthLayout({ title, subtitle, children, footer }) {
   return (

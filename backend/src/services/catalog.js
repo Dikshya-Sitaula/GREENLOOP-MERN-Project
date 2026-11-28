@@ -7,5 +7,5 @@ export const TYPES = ['sell', 'swap', 'donate', 'repair'];
 export const ACTIONS = TYPES;
 export const STATUSES = ['active', 'reserved', 'paused', 'completed'];
 
-export const unsplash = (id, w = 900) =>
-  `https://images.unsplash.com/photo-${id}?w=${w}&q=80&auto=format&fit=crop`;
+// Demo photos (originally from Unsplash) are stored in backend/seed-images and served at /seed-images.
+export const seedImage = (id) => `/seed-images/${id}.jpg`;

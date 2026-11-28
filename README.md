@@ -123,7 +123,7 @@ npm run install:all
 The backend reads its environment file from `backend/.env`. Copy `backend/.env.example` to `backend/.env` and set values as needed:
 
 ```env
-PORT=5000
+PORT=5001
 MONGO_URI=mongodb://127.0.0.1:27017/greenloop
 JWT_SECRET=replace_with_a_long_random_secret
 JWT_EXPIRES_IN=7d
@@ -140,7 +140,7 @@ From the project root, start both the API and frontend:
 npm run dev
 ```
 
-Open the Vite URL shown in the terminal (typically <http://localhost:5173>). The API defaults to <http://localhost:5000>.
+Open the Vite URL shown in the terminal (typically <http://localhost:5173>). The API defaults to <http://localhost:5001>.
 
 You can also run the applications separately:
 

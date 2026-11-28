@@ -29,5 +29,21 @@ export async function seedCategories() {
     { type: 'swap', wantedNote: { $in: [null, ''] }, wantInReturn: { $nin: [null, ''] } },
     [{ $set: { wantedNote: '$wantInReturn', wantInReturn: '' } }]
   );
+  await localizeSeedImages();
   return refreshCategories();
+}
+
+// Demo items created before photos were stored locally point at images.unsplash.com; switch them to /seed-images.
+async function localizeSeedImages() {
+  const remote = /^https:\/\/images\.unsplash\.com\/photo-([0-9]+-[0-9a-f]+)/;
+  const items = await Item.find({ images: remote }).select('images');
+  await Promise.all(
+    items.map((it) => {
+      it.images = it.images.map((url) => {
+        const m = remote.exec(url);
+        return m ? `/seed-images/${m[1]}.jpg` : url;
+      });
+      return it.save();
+    })
+  );
 }
